@@ -6,6 +6,8 @@ experiment:
 data:
   input_path: data/input.csv
   output_path: data/normalized.csv
+  gold_path: data/gold/observations.csv
+  datamart_path: bi_solution/evoqual_datamart.db
   required_columns:
     - record_id
     - timestamp
@@ -13,8 +15,17 @@ data:
     - value
   timestamp_column: timestamp
 
+evaluation:
+  average: weighted
+  zero_division: 0
+
 quality_gates:
   accuracy: 0.80
   precision: 0.80
   recall: 0.80
   f1: 0.80
+
+bi_views:
+  - M1
+  - M2
+  - M3

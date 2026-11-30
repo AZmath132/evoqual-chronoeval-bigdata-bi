@@ -20,6 +20,8 @@ def test_metrics_reject_empty_or_mismatched_labels():
         classification_metrics([], [])
     with pytest.raises(ValueError, match="same number"):
         classification_metrics([1], [1, 0])
+    with pytest.raises(ValueError, match="one-dimensional"):
+        classification_metrics([[1]], [[1]])
 
 
 def test_quality_gate_rejects_missing_metric_and_invalid_threshold():
@@ -27,3 +29,7 @@ def test_quality_gate_rejects_missing_metric_and_invalid_threshold():
         check_quality_gates({}, {"accuracy": 0.8})
     with pytest.raises(ValueError, match="between 0 and 1"):
         check_quality_gates({"accuracy": 0.9}, {"accuracy": 1.1})
+    with pytest.raises(ValueError, match="finite and between 0 and 1"):
+        check_quality_gates({"accuracy": float("nan")}, {"accuracy": 0.8})
+    with pytest.raises(ValueError, match="finite and between 0 and 1"):
+        check_quality_gates({"accuracy": 1.1}, {"accuracy": 0.8})

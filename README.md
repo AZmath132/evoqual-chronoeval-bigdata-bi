@@ -1,12 +1,14 @@
 # evoqual-chronoeval
 
-Starter scaffold for multimodal data ingestion, temporal model evaluation, and a PostgreSQL star schema for BI.
+EvoQual ChronoEval is a small reproducible pipeline for multimodal observations, classification quality gates, and a SQLite star-schema datamart.
 
 ## Project layout
 
 ```text
-config/experiment_config.yaml       Experiment and quality-gate defaults
-bi_solution/ddl_star_schema.sql     PostgreSQL BI schema
+config/experiment_config.yaml       Experiment, artifact, and quality-gate defaults
+generate_artifacts.py               Seeded SQLite datamart and CSV generator
+data/gold/observations.csv          Generated gold-layer observations
+bi_solution/                         SQLite schema, datamart, and M1/M2/M3 exports
 src/bigdata_pipeline/               Multimodal CSV ingestion
 src/chronoeval/                     Evaluation metrics and quality gates
 tests/                              Automated checks
@@ -51,18 +53,26 @@ print(gates)  # {"accuracy": True, "f1": True}
 
 Edit `config/experiment_config.yaml` to set the experiment metadata, input location, and quality thresholds. The metrics API accepts threshold mappings directly; loading YAML is left to the calling experiment/application.
 
+## Generate the reproducible BI artifacts
+
+The generator uses only Python's `sqlite3`, `csv`, and `random` modules and seeds the random number generator with `42`. Run it from the repository root:
+
+```bash
+python generate_artifacts.py
+```
+
+It creates or refreshes `bi_solution/evoqual_datamart.db`, `data/gold/observations.csv`, and the three view exports `bi_solution/M1.csv`, `bi_solution/M2.csv`, and `bi_solution/M3.csv`. The database contains time, modality, source, and entity dimensions and a multimodal-observation fact table. `M1` summarizes daily quality by modality, `M2` compares quality by modality, and `M3` summarizes quality and coverage by source.
+
 ## Run tests
 
 ```bash
 PYTHONPATH=src python -m pytest -q
 ```
 
-## Set up the BI schema
+## Inspect the BI schema
 
-Run `bi_solution/ddl_star_schema.sql` against a PostgreSQL database using your preferred client, for example:
+The SQLite-compatible schema and views are in `bi_solution/ddl_star_schema.sql`. The generator applies this DDL when building the datamart. The views can also be queried directly:
 
 ```bash
-psql "$DATABASE_URL" -f bi_solution/ddl_star_schema.sql
+python -c "import sqlite3; c=sqlite3.connect('bi_solution/evoqual_datamart.db'); print(c.execute('SELECT * FROM M1 LIMIT 5').fetchall())"
 ```
-
-Keep database credentials in environment variables or a secrets manager; do not commit them to this repository.

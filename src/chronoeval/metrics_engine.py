@@ -42,7 +42,7 @@ def check_quality_gates(
         metric_value = float(metrics[name])
         if not math.isfinite(threshold_value) or not 0 <= threshold_value <= 1:
             raise ValueError(f"Threshold for '{name}' must be between 0 and 1")
-        if not math.isfinite(metric_value):
-            raise ValueError(f"Metric '{name}' must be finite")
+        if not math.isfinite(metric_value) or not 0 <= metric_value <= 1:
+            raise ValueError(f"Metric '{name}' must be finite and between 0 and 1")
         results[name] = metric_value >= threshold_value
     return results
